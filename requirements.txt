@@ -1,0 +1,10 @@
+ipykernel
+langchain
+langchain-openai
+langchain-anthropic
+langchain-google-vertexai
+langchain-google-genai
+dotenv
+tavily-python
+ipywidgets
+langgraph-cli[inmem]
