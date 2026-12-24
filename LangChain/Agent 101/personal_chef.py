@@ -1,34 +1,36 @@
+"""Personal Chef agent: give it your leftover ingredients, it searches the web for recipes.
+
+Used by LangGraph Studio (see langgraph.json) and by `python main.py`.
+"""
+
+import os
+from typing import Any, Dict
+
 from dotenv import load_dotenv
+from langchain.agents import create_agent
+from langchain.tools import tool
 
 load_dotenv()
 
-from langchain.tools import tool
-from typing import Dict, Any
-from tavily import TavilyClient
+MODEL = os.getenv("CHEF_MODEL", "gpt-5-nano")
 
-tavily_client = TavilyClient()
-
-@tool
-def web_search(query: str) -> Dict[str, Any]:
-
-    """Search the web for information"""
-
-    return tavily_client.search(query)
-
-system_prompt = """
-
+SYSTEM_PROMPT = """
 You are a personal chef. The user will give you a list of ingredients they have left over in their house.
 
 Using the web search tool, search the web for recipes that can be made with the ingredients they have.
 
 Return recipe suggestions and eventually the recipe instructions to the user, if requested.
-
 """
 
-from langchain.agents import create_agent
 
-agent = create_agent(
-    model="gpt-5-nano",
-    tools=[web_search],
-    system_prompt=system_prompt
-)
+@tool
+def web_search(query: str) -> Dict[str, Any]:
+    """Search the web for information"""
+    if not os.getenv("TAVILY_API_KEY"):
+        return {"error": "TAVILY_API_KEY is not set, so web search is unavailable."}
+    from tavily import TavilyClient  # created here so importing this file never needs the key
+
+    return TavilyClient().search(query)
+
+
+agent = create_agent(model=MODEL, tools=[web_search], system_prompt=SYSTEM_PROMPT)
